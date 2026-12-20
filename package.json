@@ -1,0 +1,42 @@
+{
+  "name": "@animspec/puppet",
+  "version": "0.1.0",
+  "description": "A plugin-tier animspec primitive (ext:puppet/mesh) that bends one painted image with bones on a grid mesh.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Animspec/puppet.git"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "test": "node --import tsx --test test/*.test.ts",
+    "fixture": "tsx scripts/make-fixture.ts",
+    "verify": "npm run build && npm test && tsx scripts/verify.ts"
+  },
+  "peerDependencies": {
+    "animspec": ">=1.0.0 <2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "animspec": "^1.0.0",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  }
+}
