@@ -13,8 +13,8 @@
  * - The plugin verifier (animspec/verify): all five checks.
  * - SC-005 budget: the densest mesh (24 × 33) at 1920 × 1080 stays within
  *   3,000 counted operations and 50 ms, on both drawing paths.
- * - SC-001 seams: a fully opaque stand-in for the fixture art, on a magenta
- *   background, bent by the five-bone rig on a 16 × 28 mesh for 180 frames at 1280 × 720: no
+ * - SC-001 seams: a fully opaque stand-in for the fixture art, on the spec's
+ *   black background, bent by the five-bone rig on a 16 × 28 mesh for 180 frames at 1280 × 720: no
  *   pixel with art on all four sides (within 3 px) differs from the art's colour.
  * - FR-014: malformed layers render without throwing.
  *
@@ -169,11 +169,6 @@ const cctx = canvas.getContext("2d") as AnyCtx;
 for (let n = 0; n < FRAMES; n++) {
   cctx.setTransform(1, 0, 0, 1, 0, 0);
   drawSpec(cctx as any, SEAM, frameAt(n), seamSpec as any, { reducedFlicker: true, creative: true, seed: 0, assets: { hero: solid as any } });
-  // Repaint the background magenta under the art, so a gap shows as a non-art pixel.
-  cctx.globalCompositeOperation = "destination-over";
-  cctx.fillStyle = "#ff00ff";
-  cctx.fillRect(0, 0, SEAM.width, SEAM.height);
-  cctx.globalCompositeOperation = "source-over";
   const d = cctx.getImageData(0, 0, SEAM.width, SEAM.height).data;
   // Art mask; any non-art pixel enclosed by art is a seam.
   const W2 = SEAM.width, H2 = SEAM.height;

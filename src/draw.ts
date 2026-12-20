@@ -126,16 +126,74 @@ export function drawMesh(ctx: Ctx2D, image: ImageLike, cols: number, rows: numbe
   const w = image.width, h = image.height;
   const sx = (i: number) => (i / (cols - 1)) * w;
   const sy = (j: number) => (j / (rows - 1)) * h;
+  const p = (k: number) => [screen[k * 2], screen[k * 2 + 1]] as const;
+  const cell = (i: number, j: number) => {
+    const k00 = j * cols + i, k10 = k00 + 1, k01 = k00 + cols, k11 = k01 + 1;
+    const [x00, y00] = p(k00), [x10, y10] = p(k10), [x01, y01] = p(k01), [x11, y11] = p(k11);
+    drawTriangle(ctx, image, [sx(i), sy(j), sx(i + 1), sy(j), sx(i + 1), sy(j + 1)], [x00, y00, x10, y10, x11, y11]);
+    drawTriangle(ctx, image, [sx(i), sy(j), sx(i + 1), sy(j + 1), sx(i), sy(j + 1)], [x00, y00, x11, y11, x01, y01]);
+  };
   ctx.save();
   ctx.imageSmoothingEnabled = smooth;
-  for (let j = 0; j < rows - 1; j++) {
-    for (let i = 0; i < cols - 1; i++) {
+  for (let j = 0; j < rows - 1; j++) for (let i = 0; i < cols - 1; i++) cell(i, j);
+  // Where the mesh folds over itself, the folded strip's edges land on one
+  // another and each pixel there is only partly covered by every triangle, so
+  // a faint line shows. Drawing the folded cells and every cell overlapping
+  // them a second time raises that coverage (a becomes 1 - (1 - a)²). Folds
+  // are rare, so the second pass is small.
+  const again = foldedCells(cols, rows, screen);
+  for (let j = 0; j < rows - 1; j++) for (let i = 0; i < cols - 1; i++) if (again[j * (cols - 1) + i]) cell(i, j);
+  ctx.restore();
+}
+
+/** Below this area (px²) a triangle counts as folded flat. */
+const FLAT = 1;
+
+/**
+ * Cells whose triangles are turned over or folded flat, plus every cell whose
+ * on-screen box meets one of theirs: a mask over the (cols - 1) × (rows - 1) cells.
+ */
+export function foldedCells(cols: number, rows: number, screen: Float64Array): Uint8Array {
+  const cw = cols - 1, ch = rows - 1;
+  const folded = new Uint8Array(cw * ch);
+  const area = (a: number, b: number, c: number) =>
+    (screen[b * 2] - screen[a * 2]) * (screen[c * 2 + 1] - screen[a * 2 + 1]) -
+    (screen[c * 2] - screen[a * 2]) * (screen[b * 2 + 1] - screen[a * 2 + 1]);
+  let any = false;
+  for (let j = 0; j < ch; j++) {
+    for (let i = 0; i < cw; i++) {
       const k00 = j * cols + i, k10 = k00 + 1, k01 = k00 + cols, k11 = k01 + 1;
-      const p = (k: number) => [screen[k * 2], screen[k * 2 + 1]] as const;
-      const [x00, y00] = p(k00), [x10, y10] = p(k10), [x01, y01] = p(k01), [x11, y11] = p(k11);
-      drawTriangle(ctx, image, [sx(i), sy(j), sx(i + 1), sy(j), sx(i + 1), sy(j + 1)], [x00, y00, x10, y10, x11, y11]);
-      drawTriangle(ctx, image, [sx(i), sy(j), sx(i + 1), sy(j + 1), sx(i), sy(j + 1)], [x00, y00, x11, y11, x01, y01]);
+      // At rest both triangles have positive area (y down, corners clockwise on screen).
+      if (area(k00, k10, k11) < FLAT * 2 || area(k00, k11, k01) < FLAT * 2) {
+        folded[j * cw + i] = 1;
+        any = true;
+      }
     }
   }
-  ctx.restore();
+  const out = new Uint8Array(cw * ch);
+  if (!any) return out;
+  // Each cell's on-screen box, padded by the triangles' growth.
+  const box = new Float64Array(cw * ch * 4);
+  for (let j = 0; j < ch; j++) {
+    for (let i = 0; i < cw; i++) {
+      const ks = [j * cols + i, j * cols + i + 1, (j + 1) * cols + i, (j + 1) * cols + i + 1];
+      const xs = ks.map((k) => screen[k * 2]), ys = ks.map((k) => screen[k * 2 + 1]);
+      const c = (j * cw + i) * 4, pad = OVERLAP * 4 + 1;
+      box[c] = Math.min(...xs) - pad;
+      box[c + 1] = Math.min(...ys) - pad;
+      box[c + 2] = Math.max(...xs) + pad;
+      box[c + 3] = Math.max(...ys) + pad;
+    }
+  }
+  // A folded cell and every cell whose box meets its box: everything that can share its pixels.
+  const n = cw * ch;
+  for (let f = 0; f < n; f++) {
+    if (!folded[f]) continue;
+    const fc = f * 4;
+    for (let c = 0; c < n; c++) {
+      const cc = c * 4;
+      if (box[cc] <= box[fc + 2] && box[cc + 2] >= box[fc] && box[cc + 1] <= box[fc + 3] && box[cc + 3] >= box[fc + 1]) out[c] = 1;
+    }
+  }
+  return out;
 }

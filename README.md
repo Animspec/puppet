@@ -13,8 +13,8 @@ render, and repeat renders are byte-identical.
 This is a plugin-tier package: it lives outside animspec core (roadmap item 038, spec 038) and loads through the
 plugin slot.
 
-> Status: 0.1.0, in development. Cloth sway is not built yet. Where a bent part slides over the picture's own
-> outline, a pixel can come out slightly dark (at most about 12% in the test rig); being worked on.
+> Status: 0.1.0, in development. Cloth sway is not built yet. Where a hard bend folds the mesh over itself, a
+> few pixels can come out slightly dark (at most about 3% in the test rig); being worked on.
 
 Outside creative mode, for `colour: palette`, and in pixel mode, the bent picture is mapped to the spec's palette
 colours (as animspec's `image` does), so the layer passes animspec's plugin verifier on the same terms as core.

@@ -85,3 +85,27 @@ test("grow moves every edge outward by OVERLAP; a capped sliver's edges by about
     }
   }
 });
+
+import { foldedCells } from "../src/draw.ts";
+
+/** A cols × rows grid of screen points, 10 px apart. */
+const grid = (cols: number, rows: number) => {
+  const s = new Float64Array(cols * rows * 2);
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { s[(j * cols + i) * 2] = i * 10; s[(j * cols + i) * 2 + 1] = j * 10; }
+  return s;
+};
+
+test("an unfolded mesh has no folded cells", () => {
+  assert.ok(foldedCells(6, 6, grid(6, 6)).every((v) => v === 0));
+});
+
+test("a turned-over cell and the cells overlapping it are marked, far cells are not", () => {
+  const s = grid(6, 6);
+  // Push point (3, 3) left past (2, 3): the cells around it turn over.
+  s[(3 * 6 + 3) * 2] = 15;
+  const m = foldedCells(6, 6, s);
+  const at = (i: number, j: number) => m[j * 5 + i];
+  assert.equal(at(2, 2), 1);
+  assert.equal(at(1, 2), 1, "a grid neighbour overlapping the fold");
+  assert.equal(at(4, 4), 0, "a far cell");
+});
