@@ -15,7 +15,7 @@ render, and repeat renders are byte-identical.
 This is a plugin-tier package: it lives outside animspec core (roadmap item 038, spec 038) and loads through the
 plugin slot.
 
-> Status: 0.1.0, in development. Cloth sway is not built yet.
+> Status: 0.1.0, in development.
 
 Outside creative mode, for `colour: palette`, and in pixel mode, the bent picture is mapped to the spec's palette
 colours (as animspec's `image` does), so the layer passes animspec's plugin verifier on the same terms as core.
@@ -70,6 +70,13 @@ npx animspec render spec.json --signal track.asft --creative --plugin ./node_mod
 Entry 1 to 8 get the pose params `r0`..`r7` (rotation about the bone's start, degrees,
 positive clockwise, as animspec's `headAngle`) and `s0`..`s7` (stretch along the bone). A child bone moves with its
 parent. Invalid entries are skipped, with their children; the layer never throws.
+
+## Sway
+
+Cloth or hair below a height sways on its own: set `swayFrom` (image-height fraction, default 0.6), one or two
+frequencies `sway` and `sway2` (Hz, 0 = off) and `swayAmount` (image-width fraction, default 0.02). Nothing above
+`swayFrom` moves; below it the offset grows with the square of the depth. It is a closed form of time, so any frame
+renders on its own. Bind `swayAmount` to a signal feature to make it grow with the sound.
 
 ## Params
 

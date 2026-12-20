@@ -18,6 +18,8 @@
  * - SC-001 seams: a fully opaque stand-in for the fixture art, on the spec's
  *   black background, bent by the five-bone rig on a 16 × 28 mesh for 180 frames at 1280 × 720: no
  *   pixel with art on all four sides (within 3 px) differs from the art's colour.
+ * - US2 sway: with bones at rest, frames at two times differ only below
+ *   swayFrom, and more further down.
  * - FR-014: malformed layers render without throwing.
  *
  * Exit 1 on any failure.
@@ -210,6 +212,26 @@ for (let n = 0; n < FRAMES; n++) {
   seamPixels += here;
 }
 check(seamPixels === 0, "SC-001 seams", seamPixels ? `${seamPixels} gap pixels in ${seamFrames} frames, first ${firstSeam}, worst off by ${worst} of 255 in a channel` : `none in ${FRAMES} frames at 1280 x 720`);
+
+// ---- sway (US2): with bones at rest, only the region below swayFrom moves, more further down ----
+{
+  const SW = { width: 640, height: 720 };
+  const layer = { type: "ext:puppet/mesh", asset: "main", bones: "", drive: "none", sway: 0.5, sway2: 1.1, swayFrom: 0.5, swayAmount: 0.05, x: 0.5, y: 0.5, size: 0.9 };
+  const render = (n: number) => {
+    const c = createCanvas(SW.width, SW.height).getContext("2d") as AnyCtx;
+    mesh.draw(c as any, SW, frameAt(n), layer, PAL, { reducedFlicker: true, seed: 1, font: "x", creative: true, assets: { main: heroImage } } as any);
+    return c.getImageData(0, 0, SW.width, SW.height).data as Uint8ClampedArray;
+  };
+  const a1 = render(10), a2 = render(40);
+  // Rows of the drawn image: top at (1 - size) / 2 of the frame height.
+  const top = Math.round(SW.height * 0.05), h = SW.height * 0.9;
+  const rowDiff = (y: number) => { let n = 0; for (let x = 0; x < SW.width; x++) { const i = (y * SW.width + x) * 4; if (a1[i] !== a2[i] || a1[i + 1] !== a2[i + 1] || a1[i + 2] !== a2[i + 2] || a1[i + 3] !== a2[i + 3]) n++; } return n; };
+  const band = (from: number, to: number) => { let n = 0; for (let y = Math.round(top + from * h); y < Math.round(top + to * h); y++) n += rowDiff(y); return n; };
+  // Above swayFrom (with a row of margin for the mesh cell straddling it): no change.
+  const above = band(0, 0.5 - 2 / 28), mid = band(0.55, 0.75), low = band(0.8, 1);
+  check(above === 0 && low > mid && mid > 0, "US2 sway below swayFrom only",
+    `changed pixels: above ${above}, 0.55-0.75 ${mid}, 0.8-1 ${low} (allowed: 0 above, growing downward)`);
+}
 
 // ---- malformed input ---------------------------------------------------------------------------
 const bad: Array<[string, Record<string, unknown>]> = [
