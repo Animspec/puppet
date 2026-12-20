@@ -5,12 +5,16 @@
 import type { PrimitiveDef, ParamSpec } from "animspec";
 import { parseBones, MAX_BONES } from "./bones.js";
 import { buildRig, boneTransforms, posePoints } from "./skin.js";
-import { drawMesh, type Ctx2D, type ImageLike } from "./draw.js";
+import { drawMesh, sourceOf, type Ctx2D, type ImageLike } from "./draw.js";
+import { mappedSource } from "./palette.js";
 
 type Layer = Record<string, unknown>;
 const num = (l: Layer, k: string, d: number): number =>
   typeof l[k] === "number" && Number.isFinite(l[k] as number) ? (l[k] as number) : d;
 const str = (l: Layer, k: string, d: string): string => (typeof l[k] === "string" ? (l[k] as string) : d);
+
+/** Mesh density bounds and defaults: chosen so the default and the densest mesh stay inside the 50 ms budget on slow CI machines. */
+export const MAX_COLS = 24, MAX_ROWS = 33, DEFAULT_COLS = 12, DEFAULT_ROWS = 20;
 
 export const DEFAULT_BONES = "spine 0.5 0.95 0.5 0.45 0.3 -;head 0.5 0.45 0.5 0.05 0.22 spine";
 
@@ -44,8 +48,8 @@ export const params: Record<string, ParamSpec> = {
   x: { type: "number", min: -0.5, max: 1.5, default: 0.5, desc: "horizontal centre, frame-width fraction" },
   y: { type: "number", min: -0.5, max: 1.5, default: 0.5, desc: "vertical centre, frame-height fraction" },
   size: { type: "number", min: 0.05, max: 2, default: 0.9, desc: "drawn height, frame-height fraction" },
-  cols: { type: "number", min: 2, max: 32, default: 16, desc: "mesh columns" },
-  rows: { type: "number", min: 2, max: 44, default: 28, desc: "mesh rows" },
+  cols: { type: "number", min: 2, max: MAX_COLS, default: DEFAULT_COLS, desc: "mesh columns" },
+  rows: { type: "number", min: 2, max: MAX_ROWS, default: DEFAULT_ROWS, desc: "mesh rows" },
 };
 
 export const mesh: PrimitiveDef = {
@@ -58,12 +62,11 @@ export const mesh: PrimitiveDef = {
   draw(ctx, d, f, l, p, x) {
     const image = x.assets?.[str(l, "asset", "main")] as ImageLike | undefined;
     if (!image || !(image.width > 0) || !(image.height > 0)) return;
-    const own = str(l, "colour", "asset") === "asset" && x.creative === true;
-    // The palette path (spec 038 T022) is not built yet: outside creative mode nothing is drawn.
-    if (!own) return;
+    // The art's own colours only for colour: asset in creative mode, never in pixel mode (as core `image`).
+    const own = str(l, "colour", "asset") === "asset" && x.creative === true && x.pixel !== true;
 
-    const cols = Math.max(2, Math.min(32, Math.round(num(l, "cols", 16))));
-    const rows = Math.max(2, Math.min(44, Math.round(num(l, "rows", 28))));
+    const cols = Math.max(2, Math.min(MAX_COLS, Math.round(num(l, "cols", DEFAULT_COLS))));
+    const rows = Math.max(2, Math.min(MAX_ROWS, Math.round(num(l, "rows", DEFAULT_ROWS))));
     const bonesSource = str(l, "bones", DEFAULT_BONES);
     const bones = parseBones(bonesSource);
     const aspect = image.width / image.height;
@@ -90,6 +93,8 @@ export const mesh: PrimitiveDef = {
       screen[k] = (pts[k] - aspect / 2) * H + cx;
       screen[k + 1] = (pts[k + 1] - 0.5) * H + cy;
     }
-    drawMesh(ctx as unknown as Ctx2D, image, cols, rows, screen, !pixel);
+    const src = sourceOf(image);
+    if (own) drawMesh(ctx as unknown as Ctx2D, d, src, cols, rows, screen, "bilinear");
+    else drawMesh(ctx as unknown as Ctx2D, d, mappedSource(src, p), cols, rows, screen, "nearest");
   },
 };

@@ -62,3 +62,4 @@ test("stretch lengthens along the bone's axis", () => {
   assert.ok(pts[k * 2 + 1] > r.rest[k * 2 + 1] + 0.05, "point moved further down");
   assert.ok(Math.abs(pts[k * 2] - r.rest[k * 2]) < 1e-9, "no sideways move");
 });
+

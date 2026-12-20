@@ -1,18 +1,24 @@
 # @animspec/puppet
 
+[![Verify](https://github.com/Animspec/puppet/actions/workflows/verify.yml/badge.svg)](https://github.com/Animspec/puppet/actions/workflows/verify.yml)
+
 A plugin for [animspec](https://github.com/tosin2013/animspec) that bends one painted image with bones, so a
 character drawn as a single picture can breathe, nod and raise an arm without being cut into parts.
 
 It adds one primitive, `ext:puppet/mesh`. The image is laid on a grid mesh; each mesh point follows the bones near
-it (weights fall off with distance to each bone), and each mesh cell is drawn as two clipped, overlapping triangles.
+it (weights fall off with distance to each bone), and the mesh's triangles are filled by the package's own
+rasteriser, in plain JavaScript, so there are no seams between them and every machine draws the same pixels
+([spec 001](docs/specs/001-raster.md)).
 Every frame is a closed form of time and the bound values, so a frame rendered alone matches the same frame of a full
 render, and repeat renders are byte-identical.
 
 This is a plugin-tier package: it lives outside animspec core (roadmap item 038, spec 038) and loads through the
 plugin slot.
 
-> Status: 0.1.0, in development. The palette-mapped path (`colour: palette`, or any render without `--creative`)
-> and cloth sway are not built yet; outside creative mode the layer draws nothing.
+> Status: 0.1.0, in development. Cloth sway is not built yet.
+
+Outside creative mode, for `colour: palette`, and in pixel mode, the bent picture is mapped to the spec's palette
+colours (as animspec's `image` does), so the layer passes animspec's plugin verifier on the same terms as core.
 
 ## Install
 
@@ -72,7 +78,9 @@ The full table is in animspec's
 
 ## Limits
 
-One drawing only: large moves smear, and whatever lies behind a limb in the picture moves with it. No new angles or
+One drawing only: large moves smear, and whatever lies behind a limb in the picture moves with it. The mesh's outer
+edge is not smoothed: art should have a transparent margin (most character art does). Wide art drawn at full
+1080p height in creative mode is the costliest case (about 27 ms on a laptop). No new angles or
 expressions. Several parts with draw order, swap slots and rig files are later proposals (animspec #251–#254).
 
 ## Develop

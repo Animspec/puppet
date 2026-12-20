@@ -25,6 +25,6 @@ test("out-of-range params are clamped by the validator", () => {
   registerPlugin(puppet);
   const r = validateAnimSpec({ plugins: { puppet: { version: VERSION } }, layers: [{ type: "ext:puppet/mesh", cols: 999, r0: 720 }] });
   const l = r.spec!.layers![0] as Record<string, unknown>;
-  assert.equal(l.cols, 32);
+  assert.equal(l.cols, 24);
   assert.equal(l.r0, 180);
 });
