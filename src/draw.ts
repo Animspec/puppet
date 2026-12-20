@@ -1,14 +1,14 @@
 /**
  * Drawing the bent mesh (spec 038, research R4). Each mesh cell is two
- * triangles; each triangle is a clipped affine image draw. The clip is pushed
- * out from the triangle's centroid by OVERLAP px so neighbours overlap and no
- * background shows through the seams.
+ * triangles; each triangle is a clipped affine image draw. Every edge of the
+ * clip is moved outward by OVERLAP px so neighbours overlap and no background
+ * shows through the seams.
  *
  * The host's context may already carry a transform (the spec camera), so this
  * only ever multiplies onto it, inside save/restore.
  */
 
-/** How far each triangle's clip is pushed out, in px. */
+/** How far each edge of a triangle's clip is moved outward, in px. */
 export const OVERLAP = 0.75;
 
 /** The context calls this module makes (a subset of CanvasRenderingContext2D). */
@@ -55,9 +55,41 @@ export function triangleAffine(
   return [a, b, c, dd, e, f];
 }
 
-function pushOut(x: number, y: number, cx: number, cy: number): [number, number] {
-  const dx = x - cx, dy = y - cy, len = Math.hypot(dx, dy);
-  return len > 0 ? [x + (dx / len) * OVERLAP, y + (dy / len) * OVERLAP] : [x, y];
+/** A corner may move at most this many OVERLAPs (thin slivers would otherwise spike). */
+const MITER_LIMIT = 4;
+
+/**
+ * The triangle grown by OVERLAP px: each edge moved outward along its own
+ * normal, corners where the moved edges meet (capped by MITER_LIMIT). Moving
+ * corners away from the centroid instead moves sharp corners' edges by far
+ * less than OVERLAP, and anti-aliased neighbours then leave a faint seam.
+ */
+export function grow(t: readonly [number, number, number, number, number, number]): [number, number, number, number, number, number] {
+  const px = [t[0], t[2], t[4]], py = [t[1], t[3], t[5]];
+  // Orientation, so "outward" is the same side for every edge.
+  const area = (px[1] - px[0]) * (py[2] - py[0]) - (px[2] - px[0]) * (py[1] - py[0]);
+  const sign = area > 0 ? 1 : -1;
+  // Outward unit normal of edge i (from corner i to corner i+1).
+  const nx: number[] = [], ny: number[] = [];
+  for (let i = 0; i < 3; i++) {
+    const j = (i + 1) % 3, ex = px[j] - px[i], ey = py[j] - py[i], len = Math.hypot(ex, ey) || 1;
+    nx.push((sign * ey) / len);
+    ny.push((-sign * ex) / len);
+  }
+  const out: number[] = [];
+  for (let i = 0; i < 3; i++) {
+    // Corner i joins edge i-1 and edge i: move it by OVERLAP·(n1 + n2)/(1 + n1·n2).
+    const a = (i + 2) % 3, b = i;
+    const dot = nx[a] * nx[b] + ny[a] * ny[b];
+    let mx = (nx[a] + nx[b]) / Math.max(1e-6, 1 + dot), my = (ny[a] + ny[b]) / Math.max(1e-6, 1 + dot);
+    const m = Math.hypot(mx, my);
+    if (m > MITER_LIMIT) {
+      mx *= MITER_LIMIT / m;
+      my *= MITER_LIMIT / m;
+    }
+    out.push(px[i] + mx * OVERLAP, py[i] + my * OVERLAP);
+  }
+  return out as [number, number, number, number, number, number];
 }
 
 /** Draw one source triangle of `image` onto the destination triangle. One counted draw. */
@@ -69,16 +101,11 @@ function drawTriangle(
 ): void {
   const m = triangleAffine(s, d);
   if (!m) return;
-  const cx = (d[0] + d[2] + d[4]) / 3, cy = (d[1] + d[3] + d[5]) / 3;
-  const [ax, ay] = pushOut(d[0], d[1], cx, cy);
-  const [bx, by] = pushOut(d[2], d[3], cx, cy);
-  const [ex, ey] = pushOut(d[4], d[5], cx, cy);
-  // Only the source triangle's bounding box (padded a pixel), clamped to the image.
-  const x0 = Math.max(0, Math.floor(Math.min(s[0], s[2], s[4])) - 1);
-  const y0 = Math.max(0, Math.floor(Math.min(s[1], s[3], s[5])) - 1);
-  const x1 = Math.min(image.width, Math.ceil(Math.max(s[0], s[2], s[4])) + 1);
-  const y1 = Math.min(image.height, Math.ceil(Math.max(s[1], s[3], s[5])) + 1);
-  if (x1 <= x0 || y1 <= y0) return;
+  const [ax, ay, bx, by, ex, ey] = grow(d);
+  // The whole image under the clip: a source sub-rectangle would fade to
+  // transparent at its edges when smoothed, and two faded edges stacked over
+  // the background show as a seam. The clip keeps the fill to the triangle.
+  const w = image.width, h = image.height;
   ctx.save();
   ctx.beginPath();
   ctx.moveTo(ax, ay);
@@ -87,7 +114,7 @@ function drawTriangle(
   ctx.closePath();
   ctx.clip();
   ctx.transform(m[0], m[1], m[2], m[3], m[4], m[5]);
-  ctx.drawImage(image, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
+  ctx.drawImage(image, 0, 0, w, h, 0, 0, w, h);
   ctx.restore();
 }
 

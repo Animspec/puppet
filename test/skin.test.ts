@@ -62,3 +62,26 @@ test("stretch lengthens along the bone's axis", () => {
   assert.ok(pts[k * 2 + 1] > r.rest[k * 2 + 1] + 0.05, "point moved further down");
   assert.ok(Math.abs(pts[k * 2] - r.rest[k * 2]) < 1e-9, "no sideways move");
 });
+
+import { grow, OVERLAP } from "../src/draw.ts";
+
+test("grow moves every edge outward by OVERLAP; a capped sliver's edges by about that", () => {
+  // Distance from point p to the line through a and b.
+  const dist = (ax: number, ay: number, bx: number, by: number, px: number, py: number) =>
+    Math.abs((bx - ax) * (ay - py) - (ax - px) * (by - ay)) / Math.hypot(bx - ax, by - ay);
+  const cases: Array<[readonly [number, number, number, number, number, number], number, number]> = [
+    [[0, 0, 20, 0, 20, 22], OVERLAP, OVERLAP], // mesh-cell triangles: exact
+    [[0, 0, 20, 22, 0, 22], OVERLAP, OVERLAP],
+    [[0, 0, 30, 1, 5, 4], OVERLAP * 0.5, OVERLAP * 1.5], // a sliver, sharp corners capped
+  ];
+  for (const [t, lo, hi] of cases) {
+    const g = grow(t);
+    for (let i = 0; i < 3; i++) {
+      const j = (i + 1) % 3;
+      // How far the original edge's midpoint is from the grown edge.
+      const mx = (t[i * 2] + t[j * 2]) / 2, my = (t[i * 2 + 1] + t[j * 2 + 1]) / 2;
+      const moved = dist(g[i * 2], g[i * 2 + 1], g[j * 2], g[j * 2 + 1], mx, my);
+      assert.ok(moved >= lo - 1e-9 && moved <= hi + 1e-9, `edge ${i} of ${t}: ${moved}`);
+    }
+  }
+});

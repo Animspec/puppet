@@ -6,6 +6,7 @@ import type { PrimitiveDef, ParamSpec } from "animspec";
 import { parseBones, MAX_BONES } from "./bones.js";
 import { buildRig, boneTransforms, posePoints } from "./skin.js";
 import { drawMesh, type Ctx2D, type ImageLike } from "./draw.js";
+import { drawMeshPalette } from "./palette.js";
 
 type Layer = Record<string, unknown>;
 const num = (l: Layer, k: string, d: number): number =>
@@ -58,9 +59,8 @@ export const mesh: PrimitiveDef = {
   draw(ctx, d, f, l, p, x) {
     const image = x.assets?.[str(l, "asset", "main")] as ImageLike | undefined;
     if (!image || !(image.width > 0) || !(image.height > 0)) return;
-    const own = str(l, "colour", "asset") === "asset" && x.creative === true;
-    // The palette path (spec 038 T022) is not built yet: outside creative mode nothing is drawn.
-    if (!own) return;
+    // The art's own colours only for colour: asset in creative mode, never in pixel mode (as core `image`).
+    const own = str(l, "colour", "asset") === "asset" && x.creative === true && x.pixel !== true;
 
     const cols = Math.max(2, Math.min(32, Math.round(num(l, "cols", 16))));
     const rows = Math.max(2, Math.min(44, Math.round(num(l, "rows", 28))));
@@ -90,6 +90,7 @@ export const mesh: PrimitiveDef = {
       screen[k] = (pts[k] - aspect / 2) * H + cx;
       screen[k + 1] = (pts[k + 1] - 0.5) * H + cy;
     }
-    drawMesh(ctx as unknown as Ctx2D, image, cols, rows, screen, !pixel);
+    if (own) drawMesh(ctx as unknown as Ctx2D, image, cols, rows, screen, true);
+    else drawMeshPalette(ctx as unknown as Ctx2D, d, image, cols, rows, screen, p);
   },
 };
