@@ -14,7 +14,7 @@
  * - SC-005 budget: the densest mesh (24 × 33) at 1920 × 1080 stays within
  *   3,000 counted operations and 50 ms, on both drawing paths.
  * - SC-001 seams: a fully opaque stand-in for the fixture art, on a magenta
- *   background, bent by the five-bone rig for 180 frames at 1280 × 720: no
+ *   background, bent by the five-bone rig on a 16 × 28 mesh for 180 frames at 1280 × 720: no
  *   pixel with art on all four sides (within 3 px) differs from the art's colour.
  * - FR-014: malformed layers render without throwing.
  *
@@ -159,7 +159,8 @@ const solid = createCanvas(heroImage.width, heroImage.height);
 const sctx = solid.getContext("2d") as AnyCtx;
 sctx.fillStyle = `rgb(${ART.join(",")})`;
 sctx.fillRect(0, 0, heroImage.width, heroImage.height);
-const seamSpec = { ...v.spec, background: "black", layers: v.spec.layers };
+// SC-001 names a 16 x 28 mesh; the fixture itself uses the default density.
+const seamSpec = { ...v.spec, background: "black", layers: v.spec.layers.map((l) => ({ ...l, cols: 16, rows: 28 })) };
 const R = 3; // how far to look for art on each side of a non-art pixel
 const isArt = (d: Uint8ClampedArray, i: number) => Math.abs(d[i] - ART[0]) <= 2 && Math.abs(d[i + 1] - ART[1]) <= 2 && Math.abs(d[i + 2] - ART[2]) <= 2;
 let seamPixels = 0, seamFrames = 0, firstSeam = "", worst = 0;
