@@ -1,5 +1,7 @@
 # @animspec/puppet
 
+[![Verify](https://github.com/Animspec/puppet/actions/workflows/verify.yml/badge.svg)](https://github.com/Animspec/puppet/actions/workflows/verify.yml)
+
 A plugin for [animspec](https://github.com/tosin2013/animspec) that bends one painted image with bones, so a
 character drawn as a single picture can breathe, nod and raise an arm without being cut into parts.
 

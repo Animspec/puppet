@@ -1,0 +1,30 @@
+name: Verify
+
+# One workflow, one job, as animspec: build, unit tests, then the end-to-end
+# checks (repeat and range renders through the animspec CLI, the plugin
+# verifier, budget, seams, malformed input). Runs on every push to main and
+# every pull request.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run verify
