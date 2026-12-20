@@ -96,7 +96,9 @@ check(distinct > 60, "it moves", `${distinct} distinct frames of ${a.hashes.size
 
 // ---- the plugin verifier ---------------------------------------------------------
 const report = verifyPlugin(puppet);
-for (const c of report.checks ?? []) check(c.pass, `verifyPlugin ${c.name}`, c.pass ? (c.measured || "ok") : `${c.measured} (allowed ${c.allowed}) — ${c.case}`);
+for (const prim of report.primitives) {
+  for (const c of prim.checks) check(c.pass, `verifyPlugin ${c.name}`, c.pass ? c.measured || "ok" : `${c.measured} (allowed ${c.allowed}) — ${c.case}`);
+}
 check(report.ok, "verifyPlugin", report.ok ? "all checks pass" : "failed");
 
 // ---- budget at the densest mesh ------------------------------------------------------
