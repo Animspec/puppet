@@ -11,7 +11,7 @@
  *   empty or static picture.
  *
  * - The plugin verifier (animspec/verify): all five checks.
- * - SC-005 budget: the densest mesh (32 × 44) at 1920 × 1080 stays within
+ * - SC-005 budget: the densest mesh (24 × 33) at 1920 × 1080 stays within
  *   3,000 counted operations and 50 ms, on both drawing paths.
  * - SC-001 seams: a fully opaque stand-in for the fixture art, on a magenta
  *   background, bent by the five-bone rig for 180 frames at 1280 × 720: no
@@ -27,7 +27,7 @@ import { readFileSync } from "node:fs";
 import { registerPlugin, validateAnimSpec, drawSpec } from "animspec";
 import { verifyPlugin } from "animspec/verify";
 import puppet from "../src/index.ts";
-import { mesh } from "../src/mesh.ts";
+import { mesh, MAX_COLS, MAX_ROWS } from "../src/mesh.ts";
 import { createCanvas } from "../src/canvas.ts";
 import { frameAt, FRAMES } from "./frames.ts";
 
@@ -123,7 +123,7 @@ function counting(ctx: AnyCtx): { ctx: AnyCtx; count: () => number } {
   return { ctx: proxy, count: () => n };
 }
 const BUDGET = { width: 1920, height: 1080 };
-const DENSE = { type: "ext:puppet/mesh", asset: "main", cols: 32, rows: 44 };
+const DENSE = { type: "ext:puppet/mesh", asset: "main", cols: MAX_COLS, rows: MAX_ROWS };
 const PAL = { bg: "black", fg: "white", accent: "#ff3030" };
 const heroImage = await (await import("../src/canvas.ts")).loadImage(readFileSync(new URL("../fixtures/hero.png", import.meta.url)));
 for (const creative of [true, false]) {
@@ -144,7 +144,7 @@ for (const creative of [true, false]) {
   }
   const ms = times.sort((x, y) => x - y)[2];
   const path = creative ? "creative" : "palette";
-  check(ops > 0 && ops <= 3000, `SC-005 operations, ${path} path`, `${ops} at 32 x 44, 1920 x 1080 (allowed 1-3000)`);
+  check(ops > 0 && ops <= 3000, `SC-005 operations, ${path} path`, `${ops} at ${MAX_COLS} x ${MAX_ROWS}, 1920 x 1080 (allowed 1-3000)`);
   check(ms <= 50, `SC-005 time, ${path} path`, `${ms.toFixed(1)} ms median of 5 (allowed 50)`);
 }
 

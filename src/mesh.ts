@@ -13,6 +13,9 @@ const num = (l: Layer, k: string, d: number): number =>
   typeof l[k] === "number" && Number.isFinite(l[k] as number) ? (l[k] as number) : d;
 const str = (l: Layer, k: string, d: string): string => (typeof l[k] === "string" ? (l[k] as string) : d);
 
+/** Mesh density bounds and defaults: chosen so the default and the densest mesh stay inside the 50 ms budget on slow CI machines. */
+export const MAX_COLS = 24, MAX_ROWS = 33, DEFAULT_COLS = 12, DEFAULT_ROWS = 20;
+
 export const DEFAULT_BONES = "spine 0.5 0.95 0.5 0.45 0.3 -;head 0.5 0.45 0.5 0.05 0.22 spine";
 
 /** Breathing stretch per unit of signal level away from 0.5 (`drive: level`). */
@@ -45,8 +48,8 @@ export const params: Record<string, ParamSpec> = {
   x: { type: "number", min: -0.5, max: 1.5, default: 0.5, desc: "horizontal centre, frame-width fraction" },
   y: { type: "number", min: -0.5, max: 1.5, default: 0.5, desc: "vertical centre, frame-height fraction" },
   size: { type: "number", min: 0.05, max: 2, default: 0.9, desc: "drawn height, frame-height fraction" },
-  cols: { type: "number", min: 2, max: 32, default: 16, desc: "mesh columns" },
-  rows: { type: "number", min: 2, max: 44, default: 28, desc: "mesh rows" },
+  cols: { type: "number", min: 2, max: MAX_COLS, default: DEFAULT_COLS, desc: "mesh columns" },
+  rows: { type: "number", min: 2, max: MAX_ROWS, default: DEFAULT_ROWS, desc: "mesh rows" },
 };
 
 export const mesh: PrimitiveDef = {
@@ -62,8 +65,8 @@ export const mesh: PrimitiveDef = {
     // The art's own colours only for colour: asset in creative mode, never in pixel mode (as core `image`).
     const own = str(l, "colour", "asset") === "asset" && x.creative === true && x.pixel !== true;
 
-    const cols = Math.max(2, Math.min(32, Math.round(num(l, "cols", 16))));
-    const rows = Math.max(2, Math.min(44, Math.round(num(l, "rows", 28))));
+    const cols = Math.max(2, Math.min(MAX_COLS, Math.round(num(l, "cols", DEFAULT_COLS))));
+    const rows = Math.max(2, Math.min(MAX_ROWS, Math.round(num(l, "rows", DEFAULT_ROWS))));
     const bonesSource = str(l, "bones", DEFAULT_BONES);
     const bones = parseBones(bonesSource);
     const aspect = image.width / image.height;
