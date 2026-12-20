@@ -5,6 +5,7 @@
 import type { PrimitiveDef, ParamSpec } from "animspec";
 import { parseBones, MAX_BONES } from "./bones.js";
 import { buildRig, boneTransforms, posePoints } from "./skin.js";
+import { applySway } from "./sway.js";
 import { drawMesh, sourceOf, type Ctx2D, type ImageLike } from "./draw.js";
 import { mappedSource } from "./palette.js";
 
@@ -81,6 +82,13 @@ export const mesh: PrimitiveDef = {
       (slot) => num(l, `s${slot}`, 0) + (slot === firstSlot ? breath : 0),
     );
     const pts = posePoints(rig, transforms);
+    // Cloth sway below swayFrom, from each point's rest height (research R6).
+    applySway(pts, rig.rest, {
+      sway: num(l, "sway", 0),
+      sway2: num(l, "sway2", 0),
+      swayFrom: num(l, "swayFrom", 0.6),
+      swayAmount: num(l, "swayAmount", 0.02),
+    }, f.t, aspect);
 
     // Place: image height = size × frame height, image centre at (x, y).
     const pixel = x.pixel === true;
