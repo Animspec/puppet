@@ -7,6 +7,8 @@
  *   byte-identical, frame by frame (frames 0–120, a superset of 0–59).
  * - SC-003 range: frames 100–120 rendered alone, in a fresh process, equal
  *   the same frames of a render from frame 0.
+ * - R-SC2 (puppet spec 001): frames 0, 60 and 120 hash the same as on the
+ *   machine that recorded fixtures/expected-hashes.json.
  * - It moves: frames differ over time, so the checks are not passing on an
  *   empty or static picture.
  *
@@ -23,7 +25,7 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { registerPlugin, validateAnimSpec, drawSpec } from "animspec";
 import { verifyPlugin } from "animspec/verify";
 import puppet from "../src/index.ts";
@@ -90,6 +92,18 @@ check(repeatDiffs.length === 0, "SC-002 repeat render", repeatDiffs.length ? `fr
 
 const rangeDiffs = [...c.hashes].filter(([n, h]) => a.hashes.get(n) !== h).map(([n]) => n);
 check(rangeDiffs.length === 0, "SC-003 range render", rangeDiffs.length ? `frames differ: ${rangeDiffs.slice(0, 10).join(", ")}` : `frames 100-120 alone match the full render`);
+
+// R-SC2 (puppet spec 001): the same pixels on every machine. Frames 0, 60 and
+// 120 are compared with hashes recorded on one machine (RECORD=1 rewrites them).
+const HASHES = new URL("../fixtures/expected-hashes.json", import.meta.url);
+const picked = Object.fromEntries([0, 60, 120].map((n) => [String(n), a.hashes.get(n)]));
+if (process.env.RECORD === "1") {
+  writeFileSync(HASHES, JSON.stringify(picked, null, 2) + "\n");
+  console.log("recorded fixtures/expected-hashes.json");
+}
+const expected = JSON.parse(readFileSync(HASHES, "utf8")) as Record<string, string>;
+const hashDiffs = Object.keys(expected).filter((n) => expected[n] !== picked[n]);
+check(hashDiffs.length === 0, "R-SC2 same pixels on every machine", hashDiffs.length ? `frames ${hashDiffs.join(", ")} differ from fixtures/expected-hashes.json: ${hashDiffs.map((n) => picked[n]?.slice(0, 12)).join(", ")}` : `frames 0, 60, 120 match the recorded hashes`);
 
 const distinct = new Set(a.hashes.values()).size;
 check(distinct > 60, "it moves", `${distinct} distinct frames of ${a.hashes.size}`);

@@ -5,8 +5,8 @@
 import type { PrimitiveDef, ParamSpec } from "animspec";
 import { parseBones, MAX_BONES } from "./bones.js";
 import { buildRig, boneTransforms, posePoints } from "./skin.js";
-import { drawMesh, type Ctx2D, type ImageLike } from "./draw.js";
-import { drawMeshPalette } from "./palette.js";
+import { drawMesh, sourceOf, type Ctx2D, type ImageLike } from "./draw.js";
+import { mappedSource } from "./palette.js";
 
 type Layer = Record<string, unknown>;
 const num = (l: Layer, k: string, d: number): number =>
@@ -93,7 +93,8 @@ export const mesh: PrimitiveDef = {
       screen[k] = (pts[k] - aspect / 2) * H + cx;
       screen[k + 1] = (pts[k + 1] - 0.5) * H + cy;
     }
-    if (own) drawMesh(ctx as unknown as Ctx2D, image, cols, rows, screen, true);
-    else drawMeshPalette(ctx as unknown as Ctx2D, d, image, cols, rows, screen, p);
+    const src = sourceOf(image);
+    if (own) drawMesh(ctx as unknown as Ctx2D, d, src, cols, rows, screen, "bilinear");
+    else drawMesh(ctx as unknown as Ctx2D, d, mappedSource(src, p), cols, rows, screen, "nearest");
   },
 };
