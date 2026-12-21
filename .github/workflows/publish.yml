@@ -1,0 +1,55 @@
+name: Publish
+
+# Release automation, separate from Verify. It runs only when a maintainer pushes a
+# `v*` tag: it builds, runs the checks, publishes @animspec/puppet to npm through
+# trusted publishing (OIDC, no token) with provenance, then creates the GitHub
+# Release from the version's CHANGELOG.md section.
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing (OIDC)
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          check-latest: true
+          cache: npm
+          registry-url: https://registry.npmjs.org
+      # OIDC needs npm >= 11.5.1; the npm bundled with Node may be older.
+      - run: npm install -g npm@11
+      - run: npm ci
+      - run: npm run verify
+      - name: The tag matches package.json
+        run: test "v$(node -p 'require("./package.json").version')" = "${GITHUB_REF_NAME}"
+      - run: npm publish --provenance --access public
+
+  github-release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Create the GitHub Release from CHANGELOG.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "release $TAG already exists"; exit 0
+          fi
+          heading="$(grep -m1 "^## ${version//./\\.} " CHANGELOG.md || true)"
+          if [ -z "$heading" ]; then
+            echo "::error::CHANGELOG.md has no '## $version' section"; exit 1
+          fi
+          awk -v h="$heading" '$0 == h {f=1; next} /^## /{f=0} f' CHANGELOG.md > notes.md
+          gh release create "$TAG" --verify-tag --title "$version" --notes-file notes.md

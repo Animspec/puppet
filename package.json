@@ -2,11 +2,26 @@
   "name": "@animspec/puppet",
   "version": "0.1.0",
   "description": "A plugin-tier animspec primitive (ext:puppet/mesh) that bends one painted image with bones on a grid mesh.",
+  "keywords": [
+    "animspec",
+    "animspec-plugin",
+    "animation",
+    "puppet",
+    "skeletal-animation",
+    "mesh-deformation",
+    "bones",
+    "deterministic",
+    "canvas"
+  ],
   "type": "module",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Animspec/puppet.git"
+  },
+  "homepage": "https://github.com/Animspec/puppet#readme",
+  "bugs": {
+    "url": "https://github.com/Animspec/puppet/issues"
   },
   "engines": {
     "node": ">=22"
@@ -38,5 +53,9 @@
     "animspec": "^1.0.0",
     "tsx": "^4.23.16",
     "typescript": "^5.9.3"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }

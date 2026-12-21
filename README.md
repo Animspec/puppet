@@ -15,7 +15,7 @@ render, and repeat renders are byte-identical.
 This is a plugin-tier package: it lives outside animspec core (roadmap item 038, spec 038) and loads through the
 plugin slot.
 
-> Status: 0.1.0, in development.
+> Status: 0.1.0, the first release on npm.
 
 Outside creative mode, for `colour: palette`, and in pixel mode, the bent picture is mapped to the spec's palette
 colours (as animspec's `image` does), so the layer passes animspec's plugin verifier on the same terms as core.
