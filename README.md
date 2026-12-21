@@ -2,7 +2,7 @@
 
 [![Verify](https://github.com/Animspec/puppet/actions/workflows/verify.yml/badge.svg)](https://github.com/Animspec/puppet/actions/workflows/verify.yml)
 
-A plugin for [animspec](https://github.com/tosin2013/animspec) that bends one painted image with bones, so a
+A plugin for [animspec](https://github.com/Animspec/animspec) that bends one painted image with bones, so a
 character drawn as a single picture can breathe, nod and raise an arm without being cut into parts.
 
 It adds one primitive, `ext:puppet/mesh`. The image is laid on a grid mesh; each mesh point follows the bones near
@@ -81,7 +81,7 @@ renders on its own. Bind `swayAmount` to a signal feature to make it grow with t
 ## Params
 
 The full table is in animspec's
-[spec 038 contract](https://github.com/tosin2013/animspec/blob/main/specs/038-puppet-mesh/contracts/mesh-params.md).
+[spec 038 contract](https://github.com/Animspec/animspec/blob/main/specs/038-puppet-mesh/contracts/mesh-params.md).
 
 ## Limits
 
