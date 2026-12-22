@@ -5,6 +5,10 @@
 A plugin for [animspec](https://github.com/Animspec/animspec) that bends one painted image with bones, so a
 character drawn as a single picture can breathe, nod and raise an arm without being cut into parts.
 
+Try the [Character field guide](https://animspec.github.io/character-guide/) to watch five animated examples,
+[place bones on your own PNG](https://animspec.github.io/character-guide/#rig) in the browser or
+[download Pip’s starter kit](https://animspec.github.io/character-guide/pip-starter.zip) to render a loop locally.
+
 It adds one primitive, `ext:puppet/mesh`. The image is laid on a grid mesh; each mesh point follows the bones near
 it (weights fall off with distance to each bone), and the mesh's triangles are filled by the package's own
 rasteriser, in plain JavaScript, so there are no seams between them and every machine draws the same pixels
