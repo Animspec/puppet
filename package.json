@@ -1,6 +1,6 @@
 {
   "name": "@animspec/puppet",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A plugin-tier animspec primitive (ext:puppet/mesh) that bends one painted image with bones on a grid mesh.",
   "keywords": [
     "animspec",
